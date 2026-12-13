@@ -1,5 +1,10 @@
 #!/bin/bash
 
+# The user manager can supply a path even if gamescope-environment omits it.
+if [[ $STEAM_USE_DYNAMIC_VRS == 0 ]]; then
+	unset RADV_FORCE_VRS_CONFIG_FILE
+fi
+
 steamargs=("-steamos3" "-steampal" "-steamdeck" "-gamepadui")
 if [[ -x $HOME/devkit-game/devkit-steam ]]; then
 	exec "$HOME"/devkit-game/devkit-steam "${steamargs[@]}"
