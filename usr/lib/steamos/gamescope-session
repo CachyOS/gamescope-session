@@ -21,8 +21,20 @@ export STEAM_MANGOAPP_PRESETS_SUPPORTED=1
 export STEAM_USE_MANGOAPP=1
 export MANGOHUD_CONFIGFILE="${tmpdir:+$tmpdir/mangohud.config}"
 
-export STEAM_USE_DYNAMIC_VRS=1
-export RADV_FORCE_VRS_CONFIG_FILE="$(mktemp /tmp/radv_vrs.XXXXXXXX)"
+# Enable dynamic VRS only once RADV has an initial rate to read.
+vrs_file=
+if [[ ${STEAM_USE_DYNAMIC_VRS:-1} != 0 ]] &&
+	vrs_file=$(mktemp /tmp/radv_vrs.XXXXXXXX) &&
+	echo "1x1" > "$vrs_file"; then
+	export STEAM_USE_DYNAMIC_VRS=1
+	export RADV_FORCE_VRS_CONFIG_FILE="$vrs_file"
+else
+	[[ -z $vrs_file ]] || rm -f -- "$vrs_file"
+	export STEAM_USE_DYNAMIC_VRS=0
+	unset RADV_FORCE_VRS_CONFIG_FILE
+	# Omitting the path from gamescope-environment cannot clear an inherited value.
+	systemctl --user unset-environment RADV_FORCE_VRS_CONFIG_FILE
+fi
 
 # Plop GAMESCOPE_MODE_SAVE_FILE into $XDG_CONFIG_HOME (defaults to ~/.config).
 export GAMESCOPE_MODE_SAVE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/gamescope/modes.cfg"
@@ -57,11 +69,6 @@ echo "Making Gamescope patched edid at \"$GAMESCOPE_PATCHED_EDID_FILE\""
 # on OOBE and stuff.
 mkdir -p "$(dirname "$MANGOHUD_CONFIGFILE")"
 echo "no_display" > "$MANGOHUD_CONFIGFILE"
-
-# Prepare our initial VRS config file
-# for dynamic VRS in Mesa.
-mkdir -p "$(dirname "$RADV_FORCE_VRS_CONFIG_FILE")"
-echo "1x1" > "$RADV_FORCE_VRS_CONFIG_FILE"
 
 # To expose vram info from radv's patch we're including
 export WINEDLLOVERRIDES=dxgi=n
