@@ -32,6 +32,8 @@ else
 	[[ -z $vrs_file ]] || rm -f -- "$vrs_file"
 	export STEAM_USE_DYNAMIC_VRS=0
 	unset RADV_FORCE_VRS_CONFIG_FILE
+	# Omitting the path from gamescope-environment cannot clear an inherited value.
+	systemctl --user unset-environment RADV_FORCE_VRS_CONFIG_FILE
 fi
 
 # Plop GAMESCOPE_MODE_SAVE_FILE into $XDG_CONFIG_HOME (defaults to ~/.config).
